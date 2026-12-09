@@ -86,34 +86,41 @@ function usc_frame() {
             <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Επικοινωνία</a></p>
           <?php endif; ?>
         </section>
-        <form id="chat-form">
-          <label for="message">Η ερώτησή σου</label>
-          <div class="compose">
-            <input id="message" maxlength="400" autocomplete="off" required>
-            <button type="submit">Αποστολή</button>
-          </div>
-          <?php if ($settings['history']) : ?>
-            <label class="usc-consent"><input id="usc-history" type="checkbox">
-              Συμφωνώ να αποθηκευτούν τα μηνύματα που στέλνω μετά την επιλογή αυτή για έως 30 ημέρες.
-            </label>
-            <p class="usc-note" id="usc-history-status" role="status"></p>
+        <footer class="usc-composer">
+          <?php if ($settings['callback']) : ?>
+            <details class="usc-callback">
+              <summary>Ζήτησε να σε καλέσουμε</summary>
+              <form id="usc-callback">
+                <label for="usc-phone">Τηλέφωνο</label>
+                <input id="usc-phone" type="tel" autocomplete="tel" placeholder="<?php echo $settings['phone_mode'] === 'gr' ? '+30 69…' : '+…'; ?>" maxlength="32" required>
+                <label class="usc-consent"><input id="usc-phone-consent" type="checkbox" required>
+                  Συμφωνώ να χρησιμοποιηθεί ο αριθμός για επανάκληση και να διατηρηθεί για έως 30 ημέρες.
+                </label>
+                <input id="usc-website" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+                <button type="submit">Αποστολή αιτήματος</button>
+                <p class="usc-note" id="usc-callback-status" role="status"></p>
+              </form>
+            </details>
           <?php endif; ?>
-        </form>
-        <?php if ($settings['callback']) : ?>
-          <details class="usc-callback">
-            <summary>Ζήτησε να σε καλέσουμε</summary>
-            <form id="usc-callback">
-              <label for="usc-phone">Τηλέφωνο</label>
-              <input id="usc-phone" type="tel" autocomplete="tel" placeholder="<?php echo $settings['phone_mode'] === 'gr' ? '+30 69…' : '+…'; ?>" maxlength="32" required>
-              <label class="usc-consent"><input id="usc-phone-consent" type="checkbox" required>
-                Συμφωνώ να χρησιμοποιηθεί ο αριθμός για επανάκληση και να διατηρηθεί για έως 30 ημέρες.
+          <form id="chat-form">
+            <label class="usc-input-label" for="message">Η ερώτησή σου</label>
+            <div class="compose">
+              <input id="message" placeholder="Γράψε ένα μήνυμα…" maxlength="400" autocomplete="off" required>
+              <button type="submit" aria-label="Αποστολή μηνύματος">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+                  <path d="M3.3 5.2c-.5-1.6 1-2.7 2.4-2l14.2 7.1a1.9 1.9 0 0 1 0 3.4L5.7 20.8c-1.4.7-2.9-.4-2.4-2L5.6 12 3.3 5.2Z"/>
+                  <path d="M5.6 12H11"/>
+                </svg>
+              </button>
+            </div>
+            <?php if ($settings['history']) : ?>
+              <label class="usc-consent"><input id="usc-history" type="checkbox">
+                Συμφωνώ να αποθηκευτούν τα μηνύματα που στέλνω μετά την επιλογή αυτή για έως 30 ημέρες.
               </label>
-              <input id="usc-website" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
-              <button type="submit">Αποστολή αιτήματος</button>
-              <p class="usc-note" id="usc-callback-status" role="status"></p>
-            </form>
-          </details>
-        <?php endif; ?>
+              <p class="usc-note" id="usc-history-status" role="status"></p>
+            <?php endif; ?>
+          </form>
+        </footer>
       </main>
     </body>
     </html>

@@ -17,7 +17,7 @@
 }
 .usc-launcher > iframe {
   display: none;
-  width: min(460px, calc(100vw - 2rem));
+  width: min(570px, calc(100vw - 2rem));
   height: min(690px, 76dvh);
   margin-top: .5rem;
   border: 1px solid #cbd2e9;

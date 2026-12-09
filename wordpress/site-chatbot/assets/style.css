@@ -285,3 +285,28 @@ button:disabled { cursor: wait; opacity: .7; }
   .usc-embedded header { gap: 8px; }
   .usc-header-actions #reset { padding-inline: 8px; }
 }
+
+.usc-embedded.usc-fullscreen {
+  background: #fff;
+}
+.usc-fullscreen main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: visible;
+}
+.usc-fullscreen header {
+  padding-top: max(14px, env(safe-area-inset-top));
+}
+.usc-fullscreen .conversation {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+.usc-fullscreen #messages {
+  flex: 1 0 auto;
+}
+.usc-fullscreen .usc-composer {
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}

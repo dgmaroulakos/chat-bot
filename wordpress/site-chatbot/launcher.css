@@ -48,3 +48,39 @@
   box-shadow: 0 12px 40px #000f9f26;
 }
 .usc-launcher[open] > iframe { display: block; }
+
+html.usc-mobile-chat-open {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+html.usc-mobile-chat-open > body {
+  position: fixed;
+  top: var(--usc-scroll-y, 0px);
+  left: var(--usc-scroll-x, 0px);
+  width: 100%;
+  overflow: hidden;
+}
+
+@media (max-width: 600px), (hover: none) and (pointer: coarse) and (max-height: 600px) {
+  .usc-launcher[open] {
+    display: flex;
+    flex-direction: column;
+    inset: var(--usc-viewport-top, 0px) 0 auto;
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    height: var(--usc-viewport-height, 100dvh);
+    background: white;
+  }
+  .usc-launcher.usc-frame-ready[open] > summary { display: none; }
+  .usc-launcher[open] > iframe {
+    flex: 1;
+    width: 100%;
+    height: auto;
+    min-height: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+}

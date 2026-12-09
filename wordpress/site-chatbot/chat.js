@@ -197,3 +197,6 @@ function restore() {
 }
 
 restore()
+if (window.parent !== window) {
+  window.parent.postMessage('site-chatbot:ready', location.origin)
+}

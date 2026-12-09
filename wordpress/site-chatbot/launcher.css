@@ -11,8 +11,8 @@
   width: max-content;
   padding: .8rem 1rem;
   border-radius: .75rem;
-  color: white;
-  background: #000f9f;
+  color: var(--brand-ink, white);
+  background: var(--brand-primary, #000f9f);
   cursor: pointer;
 }
 .usc-launcher > iframe {

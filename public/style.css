@@ -97,3 +97,6 @@ form button:hover { background: #101d7a; }
 .usc-note { margin: .4rem 0 0; font-size: .85rem; }
 .usc-note:empty { display: none; }
 button:disabled { cursor: wait; opacity: .7; }
+.usc-embedded form button { color: var(--brand-ink, #fff); }
+.usc-embedded #messages a { color: #000f9f; }
+.usc-embedded .brand-logo { max-height: 60px; object-fit: contain; object-position: left; }

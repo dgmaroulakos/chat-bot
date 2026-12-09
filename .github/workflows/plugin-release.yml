@@ -1,0 +1,30 @@
+name: WordPress plugin release
+
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate version and build plugin
+        run: |
+          set -eu
+          version=${GITHUB_REF_NAME#v}
+          file=wordpress/site-chatbot/site-chatbot.php
+          grep -Fx " * Version: $version" "$file"
+          grep -Fx "const USC_VERSION = '$version';" "$file"
+          find wordpress/site-chatbot -name '*.php' -exec php -l {} \;
+          sh wordpress/build-plugin.sh "$RUNNER_TEMP/site-chatbot.zip"
+          unzip -tq "$RUNNER_TEMP/site-chatbot.zip"
+      - name: Publish release and installable ZIP
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/site-chatbot.zip" \
+            --verify-tag --title "Site Chatbot ${GITHUB_REF_NAME#v}" --generate-notes

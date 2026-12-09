@@ -8,13 +8,28 @@ add_action('wp_enqueue_scripts', function () {
 
 add_action('wp_footer', function () {
     $url = add_query_arg('action', 'usc_frame', admin_url('admin-ajax.php', 'relative'));
-    echo '<details class="usc-launcher"><summary>Τι ψάχνεις;</summary>';
-    echo '<iframe title="Βοηθός U Studies" data-src="' . esc_url($url) . '"></iframe></details>';
+    $primary = usc_settings()['color'];
+    $ink = usc_button_color($primary);
+    echo '<details class="usc-launcher" style="--brand-primary:' . esc_attr($primary)
+        . ';--brand-ink:' . esc_attr($ink) . '"><summary>Τι ψάχνεις;</summary>';
+    echo '<iframe title="Βοηθός ιστοτόπου" data-src="' . esc_url($url) . '"></iframe></details>';
 });
 
 foreach (['usc_frame', 'usc_request'] as $action) {
     add_action('wp_ajax_' . $action, $action);
     add_action('wp_ajax_nopriv_' . $action, $action);
+}
+
+function usc_button_color($color) {
+    $hex = ltrim($color, '#');
+    if (strlen($hex) === 3) {
+        $hex = $hex[0] . $hex[0] . $hex[1] . $hex[1] . $hex[2] . $hex[2];
+    }
+    $rgb = array_map(function ($channel) {
+        $value = hexdec($channel) / 255;
+        return $value <= 0.04045 ? $value / 12.92 : pow(($value + 0.055) / 1.055, 2.4);
+    }, str_split($hex, 2));
+    return $rgb[0] * 0.2126 + $rgb[1] * 0.7152 + $rgb[2] * 0.0722 > 0.179 ? '#000000' : '#ffffff';
 }
 
 function usc_frame() {
@@ -23,10 +38,17 @@ function usc_frame() {
     $assets = plugins_url('assets/', __FILE__);
     $version = '?ver=' . USC_VERSION;
     $settings = usc_settings();
+    $site = get_bloginfo('name') ?: 'στον ιστότοπό μας';
+    $name = $settings['name'] ?: 'Βοηθός ιστοτόπου';
+    $logo = $settings['logo'] ?: wp_get_attachment_image_url((int) get_theme_mod('custom_logo'), 'medium');
+    $ink = usc_button_color($settings['color']);
     $config = [
+        'name' => $name,
+        'site' => $site,
+        'phoneMode' => $settings['phone_mode'],
         'endpoint' => admin_url('admin-ajax.php', 'relative'),
         'nonce' => wp_create_nonce('usc_visitor'),
-        'topics' => $settings['topics'],
+        'topics' => $settings['topics'] ? array_values(usc_site_categories($settings['topics'])) : [],
         'analytics' => (bool) $settings['analytics'],
         'history' => (bool) $settings['history'],
     ];
@@ -36,26 +58,28 @@ function usc_frame() {
     <head>
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width, initial-scale=1">
-      <title>Βοηθός U Studies</title>
+      <title><?php echo esc_html($name); ?></title>
       <link rel="stylesheet" href="<?php echo esc_url($assets . 'style.css' . $version); ?>">
       <script id="usc-config" type="application/json"><?php
         echo wp_json_encode($config, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
       ?></script>
-      <script type="module" src="<?php echo esc_url($assets . 'chat.js' . $version); ?>"></script>
+      <script type="module" src="<?php echo esc_url(plugins_url('chat.js', __FILE__) . $version); ?>"></script>
     </head>
-    <body class="usc-embedded">
+    <body class="usc-embedded" style="--brand-primary:<?php echo esc_attr($settings['color']); ?>;--brand-ink:<?php echo esc_attr($ink); ?>">
       <main>
         <header>
           <div>
-            <img class="brand-logo" src="<?php echo esc_url($assets . 'ustudies-logo.svg'); ?>" alt="U Studies" width="190" height="40">
-            <h1>Βοηθός U Studies</h1>
+            <?php if ($logo) : ?><img class="brand-logo" src="<?php echo esc_url($logo); ?>" alt="<?php echo esc_attr($site); ?>"><?php endif; ?>
+            <h1><?php echo esc_html($name); ?></h1>
           </div>
           <button id="reset" type="button">Νέα συνομιλία</button>
         </header>
         <section class="conversation" aria-label="Συνομιλία">
           <div id="messages" role="log" aria-label="Μηνύματα" tabindex="0"></div>
           <div id="options" aria-label="Επιλογές θέματος"></div>
-          <button id="contact" type="button">Μίλησε με τη γραμματεία</button>
+          <?php if ($settings['contact']) : ?>
+            <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_blank" rel="noopener noreferrer">Επικοινωνία</a></p>
+          <?php endif; ?>
         </section>
         <form id="chat-form">
           <label for="message">Η ερώτησή σου</label>
@@ -75,7 +99,7 @@ function usc_frame() {
             <summary>Ζήτησε να σε καλέσουμε</summary>
             <form id="usc-callback">
               <label for="usc-phone">Τηλέφωνο</label>
-              <input id="usc-phone" type="tel" autocomplete="tel" placeholder="+30 69…" maxlength="32" required>
+              <input id="usc-phone" type="tel" autocomplete="tel" placeholder="<?php echo $settings['phone_mode'] === 'gr' ? '+30 69…' : '+…'; ?>" maxlength="32" required>
               <label class="usc-consent"><input id="usc-phone-consent" type="checkbox" required>
                 Συμφωνώ να χρησιμοποιηθεί ο αριθμός για επανάκληση και να διατηρηθεί για έως 30 ημέρες.
               </label>
@@ -92,8 +116,11 @@ function usc_frame() {
     exit;
 }
 
-function usc_phone($raw) {
+function usc_phone($raw, $mode = 'gr') {
     $number = preg_replace('/[\s().-]+/', '', $raw);
+    if ($mode === 'international') {
+        return preg_match('/^\+[1-9][0-9]{6,14}$/D', $number) ? $number : '';
+    }
     if (!preg_match('/^(?:\+30|0030)?(2[0-9]{9}|69[0-9]{8})$/D', $number, $parts)) {
         return '';
     }
@@ -125,8 +152,8 @@ function usc_request() {
         case 'topic':
             if ($settings['analytics']) {
                 usc_rate_limit($operation, 120, HOUR_IN_SECONDS);
-                $topic = $operation === 'topic' ? sanitize_key(usc_input('topic')) : '';
-                if ($operation === 'open' || isset(USC_MENU[$topic])) {
+                $topic = $operation === 'topic' ? (string) absint(usc_input('topic')) : '';
+                if ($operation === 'open' || in_array((int) $topic, $settings['topics'], true)) {
                     usc_record($operation, $topic);
                 }
             }
@@ -134,7 +161,11 @@ function usc_request() {
         case 'search':
             usc_rate_limit($operation, 90, HOUR_IN_SECONDS);
             $query = wp_html_excerpt(sanitize_text_field(usc_input('question')), 400);
-            wp_send_json_success(usc_search($query));
+            $category = absint(usc_input('category'));
+            if ($category && !in_array($category, $settings['topics'], true)) {
+                wp_send_json_error(['message' => 'Η κατηγορία δεν είναι διαθέσιμη.'], 400);
+            }
+            wp_send_json_success(usc_search($query, $category));
             break;
         case 'turn':
             if ($settings['history'] && usc_input('consent') === '1') {
@@ -154,9 +185,12 @@ function usc_request() {
             if (!$settings['callback'] || usc_input('consent') !== '1' || usc_input('website') !== '') {
                 wp_send_json_error(['message' => 'Το αίτημα δεν μπορεί να καταχωριστεί.'], 400);
             }
-            $phone = usc_phone(substr(usc_input('phone'), 0, 64));
+            $phone = usc_phone(substr(usc_input('phone'), 0, 64), $settings['phone_mode']);
             if (!$phone) {
-                wp_send_json_error(['message' => 'Πληκτρολόγησε ελληνικό κινητό ή σταθερό με 10 ψηφία, προαιρετικά με +30.'], 400);
+                $message = $settings['phone_mode'] === 'gr'
+                    ? 'Πληκτρολόγησε ελληνικό κινητό ή σταθερό με 10 ψηφία, προαιρετικά με +30.'
+                    : 'Πληκτρολόγησε τον αριθμό σε διεθνή μορφή, με + και κωδικό χώρας.';
+                wp_send_json_error(['message' => $message], 400);
             }
             usc_rate_limit($operation, 5, HOUR_IN_SECONDS);
             if (!usc_record('callback', $phone)) {

@@ -2,7 +2,7 @@
 defined('ABSPATH') || exit;
 
 add_action('admin_menu', function () {
-    add_menu_page('U Studies Chatbot', 'U Studies Chatbot', 'manage_options', 'usc-chatbot', 'usc_dashboard', 'dashicons-format-chat');
+    add_menu_page('Site Chatbot', 'Site Chatbot', 'manage_options', 'usc-chatbot', 'usc_dashboard', 'dashicons-format-chat');
 });
 
 add_action('admin_post_usc_manage', function () {
@@ -14,12 +14,17 @@ add_action('admin_post_usc_manage', function () {
     $tab = 'settings';
     if ($operation === 'settings') {
         $topics = isset($_POST['topics']) && is_array($_POST['topics']) ? wp_unslash($_POST['topics']) : [];
-        $topics = array_values(array_intersect(array_keys(USC_MENU), array_filter($topics, 'is_string')));
+        $topics = array_values(array_intersect(array_keys(usc_site_categories()), array_map('absint', array_filter($topics, 'is_string'))));
         update_option('usc_settings', [
             'analytics' => (int) (usc_input('analytics') === '1'),
             'history' => (int) (usc_input('history') === '1'),
             'callback' => (int) (usc_input('callback') === '1'),
-            'topics' => $topics ?: array_keys(USC_MENU),
+            'topics' => $topics,
+            'name' => sanitize_text_field(usc_input('name')),
+            'logo' => esc_url_raw(usc_input('logo'), ['https', 'http']),
+            'color' => sanitize_hex_color(usc_input('color')) ?: '#000f9f',
+            'contact' => esc_url_raw(usc_input('contact'), ['https', 'http']),
+            'phone_mode' => usc_input('phone_mode') === 'international' ? 'international' : 'gr',
         ]);
     } elseif ($operation === 'index') {
         usc_index_site();
@@ -50,7 +55,7 @@ function usc_dashboard() {
     if (!isset($tabs[$tab])) {
         $tab = 'settings';
     }
-    echo '<div class="wrap"><h1>U Studies Chatbot</h1><nav class="nav-tab-wrapper" aria-label="Διαχείριση chatbot">';
+    echo '<div class="wrap"><h1>Site Chatbot</h1><nav class="nav-tab-wrapper" aria-label="Διαχείριση chatbot">';
     foreach ($tabs as $id => $label) {
         $class = $tab === $id ? 'nav-tab nav-tab-active' : 'nav-tab';
         printf('<a class="%s" href="%s">%s</a>', esc_attr($class),
@@ -80,12 +85,18 @@ function usc_render_settings() {
         printf('<p><label><input type="checkbox" name="%s" value="1" %s> %s</label></p>',
             esc_attr($key), checked($settings[$key], 1, false), esc_html($label));
     }
-    echo '<fieldset><legend><strong>Κατηγορίες στην έναρξη</strong></legend>';
-    foreach (USC_MENU as $key => $label) {
-        printf('<p><label><input type="checkbox" name="topics[]" value="%s" %s> %s</label></p>',
-            esc_attr($key), checked(in_array($key, $settings['topics'], true), true, false), esc_html($label));
+    foreach (['name' => 'Όνομα βοηθού', 'logo' => 'URL λογοτύπου (προαιρετικό)', 'color' => 'Χρώμα κουμπιών', 'contact' => 'URL επικοινωνίας'] as $key => $label) {
+        printf('<p><label>%s <input class="regular-text" name="%s" value="%s"></label></p>',
+            esc_html($label), esc_attr($key), esc_attr($settings[$key]));
     }
-    echo '<p class="description">Αν δεν επιλεγεί κατηγορία, εμφανίζονται όλες.</p></fieldset>';
+    printf('<p><label>Μορφή τηλεφώνου <select name="phone_mode"><option value="gr" %s>Ελληνική</option><option value="international" %s>Διεθνής (+κωδικός χώρας)</option></select></label></p>',
+        selected($settings['phone_mode'], 'gr', false), selected($settings['phone_mode'], 'international', false));
+    echo '<fieldset><legend><strong>Κατηγορίες WordPress στην έναρξη</strong></legend>';
+    foreach (usc_site_categories() as $key => $category) {
+        printf('<p><label><input type="checkbox" name="topics[]" value="%d" %s> %s</label></p>',
+            $key, checked(in_array($key, $settings['topics'], true), true, false), esc_html($category['text']));
+    }
+    echo '<p class="description">Διάλεξε τις κατηγορίες που θέλεις να φαίνονται στο chat. Αν μείνουν κενές, ο επισκέπτης μπορεί να γράψει την ερώτησή του.</p></fieldset>';
     submit_button('Αποθήκευση ρυθμίσεων');
     echo '</form><h2>Σάρωση περιεχομένου</h2>';
     echo '<p>Ευρετηριάζει έως 200 δημοσιευμένες εγγραφές του WordPress. Εκτέλεσέ την ξανά μετά από αλλαγές στο περιεχόμενο.</p>';
@@ -110,9 +121,12 @@ function usc_render_analytics() {
     echo '<h2>Τελευταίες 30 ημέρες</h2>';
     echo '<p>Τα ανοίγματα μετρούν φορτώσεις του chat ανά επίσκεψη στη σελίδα. Οι επιλογές θέματος προέρχονται από τα κουμπιά του chat.</p>';
     echo '<table class="widefat striped"><thead><tr><th>Γεγονός</th><th>Σύνολο</th></tr></thead><tbody>';
+    $categories = usc_site_categories(array_map('intval', array_column(array_filter($rows, function ($row) {
+        return $row->kind === 'topic';
+    }), 'category')));
     foreach ($rows as $row) {
         $label = ['open' => 'Ανοίγματα', 'callback' => 'Αιτήματα επανάκλησης'][$row->kind]
-            ?? ('Επιλογή: ' . (USC_MENU[$row->category] ?? $row->category));
+            ?? ('Επιλογή: ' . ($categories[(int) $row->category]['text'] ?? $row->category));
         printf('<tr><td>%s</td><td>%d</td></tr>', esc_html($label), (int) $row->total);
     }
     if (!$rows) {

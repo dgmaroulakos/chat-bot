@@ -4,7 +4,7 @@ defined('ABSPATH') || exit;
 add_filter('update_plugins_github.com', 'usc_github_update', 10, 3);
 
 function usc_github_update($update, $plugin, $file) {
-    if ($file !== plugin_basename(__DIR__ . '/ustudies-chatbot.php')) {
+    if ($file !== plugin_basename(__DIR__ . '/site-chatbot.php')) {
         return $update;
     }
     $release = get_site_transient('usc_github_release');
@@ -29,11 +29,11 @@ function usc_github_update($update, $plugin, $file) {
         return $update;
     }
     $url = 'https://github.com/dgmaroulakos/chat-bot/releases';
-    $package = $url . '/download/' . $tag . '/ustudies-chatbot.zip';
+    $package = $url . '/download/' . $tag . '/site-chatbot.zip';
     foreach ($release['assets'] ?? [] as $asset) {
         if (($asset['browser_download_url'] ?? '') === $package) {
             return [
-                'slug' => 'ustudies-chatbot',
+                'slug' => 'site-chatbot',
                 'version' => $parts[1],
                 'url' => $url . '/tag/' . $tag,
                 'package' => $package,

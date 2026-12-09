@@ -26,8 +26,8 @@ function usc_activate() {
         wp_schedule_event(time() + HOUR_IN_SECONDS, 'daily', 'usc_cleanup');
     }
 }
-register_activation_hook(__DIR__ . '/ustudies-chatbot.php', 'usc_activate');
-register_deactivation_hook(__DIR__ . '/ustudies-chatbot.php', function () {
+register_activation_hook(__DIR__ . '/site-chatbot.php', 'usc_activate');
+register_deactivation_hook(__DIR__ . '/site-chatbot.php', function () {
     wp_clear_scheduled_hook('usc_cleanup');
 });
 
@@ -56,8 +56,29 @@ function usc_settings() {
         'analytics' => 1,
         'history' => 0,
         'callback' => 1,
-        'topics' => array_keys(USC_MENU),
+        'topics' => [],
+        'name' => '',
+        'logo' => '',
+        'color' => '#000f9f',
+        'contact' => '',
+        'phone_mode' => 'gr',
     ]);
+}
+
+function usc_site_categories($ids = []) {
+    $args = ['hide_empty' => false, 'number' => $ids ? 0 : 100];
+    if ($ids) {
+        $args['include'] = $ids;
+        $args['orderby'] = 'include';
+    }
+    $categories = [];
+    foreach (get_categories($args) as $category) {
+        $categories[$category->term_id] = [
+            'id' => (int) $category->term_id,
+            'text' => $category->name,
+        ];
+    }
+    return $categories;
 }
 
 function usc_index_site() {
@@ -107,9 +128,9 @@ function usc_words($text) {
     }));
 }
 
-function usc_search($question) {
+function usc_search($question, $category = 0) {
     $words = array_slice(array_values(array_unique(usc_words($question))), 0, 12);
-    if (!$words) {
+    if (!$words && !$category) {
         return [];
     }
     $index = get_option('usc_index', []);
@@ -117,7 +138,7 @@ function usc_search($question) {
     foreach ($index['entries'] ?? [] as $entry) {
         $title_words = usc_words($entry['title']);
         $score = 4 * count(array_intersect($words, $title_words)) + count(array_intersect($words, $entry['terms']));
-        if ($score) {
+        if ($score || $category) {
             $ranked[] = [$score, $entry];
         }
     }
@@ -126,6 +147,9 @@ function usc_search($question) {
     foreach ($ranked as [, $entry]) {
         $post = get_post((int) $entry['id']);
         if (!$post || !is_post_publicly_viewable($post) || !empty($post->post_password)) {
+            continue;
+        }
+        if ($category && !has_category($category, $post)) {
             continue;
         }
         $url = get_permalink($post);

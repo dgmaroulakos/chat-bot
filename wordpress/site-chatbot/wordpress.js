@@ -20,8 +20,12 @@ export function connectWordPress(config) {
       const status = document.querySelector('#usc-callback-status')
       const button = callback.querySelector('button')
       const number = phone.value.replace(/[\s().-]+/g, '')
-      if (!/^(?:\+30|0030)?(?:2\d{9}|69\d{8})$/.test(number)) {
-        status.textContent = 'Πληκτρολόγησε ελληνικό κινητό ή σταθερό με 10 ψηφία, προαιρετικά με +30.'
+      const gr = config.phoneMode === 'gr'
+      const valid = gr ? /^(?:\+30|0030)?(?:2\d{9}|69\d{8})$/ : /^\+[1-9]\d{6,14}$/
+      if (!valid.test(number)) {
+        status.textContent = gr
+          ? 'Πληκτρολόγησε ελληνικό κινητό ή σταθερό με 10 ψηφία, προαιρετικά με +30.'
+          : 'Πληκτρολόγησε τον αριθμό σε διεθνή μορφή, με + και κωδικό χώρας.'
         phone.focus()
         return
       }
@@ -49,8 +53,7 @@ export function connectWordPress(config) {
 
   analytics('open')
   return {
-    topics: config.topics,
-    search: question => send('search', { question }).catch(() => []),
+    search: (question, category = '') => send('search', { question, category }).catch(() => []),
     topic: topic => analytics('topic', { topic }),
     historyEnabled: () => Boolean(history?.checked),
     reset() {

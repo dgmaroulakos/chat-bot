@@ -1,6 +1,0 @@
-{
-  "name": "kdvm-chat-bot",
-  "private": true,
-  "type": "module",
-  "scripts": { "start": "node server.js" }
-}

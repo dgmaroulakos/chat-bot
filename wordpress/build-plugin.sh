@@ -12,10 +12,6 @@ stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT HUP INT TERM
 
 cp -R "$root/wordpress/site-chatbot" "$stage/"
-mkdir "$stage/site-chatbot/assets"
-for asset in style.css; do
-    cp "$root/public/$asset" "$stage/site-chatbot/assets/"
-done
 find "$stage/site-chatbot" -type d -exec chmod 755 {} +
 find "$stage/site-chatbot" -type f -exec chmod 644 {} +
 (cd "$stage" && zip -qr bundle.zip site-chatbot)

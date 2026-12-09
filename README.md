@@ -15,10 +15,6 @@
 
 ## Πακέτο και ενημερώσεις GitHub
 
-Δημιούργησε το ZIP με `sh wordpress/build-plugin.sh /διαδρομή/site-chatbot.zip`. Για νέα έκδοση, ενημέρωσε το `Version` και το `USC_VERSION` στο κύριο PHP αρχείο και στείλε tag στο GitHub, όπως `v1.0.2`, στο commit της έκδοσης. Το GitHub Actions δημιουργεί το σταθερό Release και επισυνάπτει το **site-chatbot.zip**.
+Δημιούργησε το ZIP με `sh wordpress/build-plugin.sh /διαδρομή/site-chatbot.zip`. Για νέα έκδοση, ενημέρωσε το `Version` και το `USC_VERSION` στο κύριο PHP αρχείο και στείλε tag στο GitHub, όπως `v1.0.3`, στο commit της έκδοσης. Το GitHub Actions δημιουργεί το σταθερό Release και επισυνάπτει το **site-chatbot.zip**.
 
 Ο μηχανισμός του WordPress εντοπίζει το τελευταίο δημόσιο Release στο `dgmaroulakos/chat-bot` μέσω `api.github.com` και προσφέρει εγκατάσταση αν η έκδοση είναι νεότερη. Ο server του WordPress χρειάζεται πρόσβαση στο GitHub API και στο URL λήψης του ZIP, συμπεριλαμβανομένου τυχόν προορισμού ανακατεύθυνσης του GitHub.
-
-## Αυτόνομη δοκιμή του παραδείγματος U Studies
-
-Η ξεχωριστή έκδοση επίδειξης στο `public/` τρέχει με Node.js 22+ μέσω `npm start` στη θύρα 3000.

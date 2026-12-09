@@ -3,6 +3,12 @@ name: WordPress plugin release
 on:
   push:
     tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -10,12 +16,17 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    env:
+      RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: refs/tags/${{ inputs.tag || github.ref_name }}
       - name: Validate version and build plugin
         run: |
           set -eu
-          version=${GITHUB_REF_NAME#v}
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          version=${RELEASE_TAG#v}
           file=wordpress/site-chatbot/site-chatbot.php
           grep -Fx " * Version: $version" "$file"
           grep -Fx "const USC_VERSION = '$version';" "$file"
@@ -26,5 +37,15 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "$RUNNER_TEMP/site-chatbot.zip" \
-            --verify-tag --title "Site Chatbot ${GITHUB_REF_NAME#v}" --generate-notes
+          set -eu
+          if draft=$(gh release view "$RELEASE_TAG" --json isDraft --jq .isDraft); then
+            if [ "$draft" != true ]; then
+              echo "Release already published."
+              exit 0
+            fi
+            gh release upload "$RELEASE_TAG" "$RUNNER_TEMP/site-chatbot.zip" --clobber
+            gh release edit "$RELEASE_TAG" --draft=false
+          else
+            gh release create "$RELEASE_TAG" "$RUNNER_TEMP/site-chatbot.zip" \
+              --verify-tag --title "Site Chatbot ${RELEASE_TAG#v}" --generate-notes
+          fi

@@ -91,9 +91,19 @@ form button { background: var(--brand-primary); color: white; }
 form button:hover { background: #101d7a; }
 @media (max-width: 480px) { main { border-radius: 0; } }
 
-.usc-embedded { padding: 0; }
-.usc-embedded main { border: 0; border-radius: 0; box-shadow: none; }
-.usc-embedded #messages { height: clamp(150px, 20vh, 360px); }
+.usc-embedded {
+  padding: 0;
+  overflow: hidden;
+}
+.usc-embedded main {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100vh;
+  height: 100dvh;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
 .usc-callback { padding: 0 16px 16px; }
 .usc-callback > summary { cursor: pointer; color: var(--brand-primary); font-weight: 650; }
 .usc-callback form { margin-top: 8px; border: 0; padding: 8px 0 0; }
@@ -122,7 +132,33 @@ button:disabled { cursor: wait; opacity: .7; }
   border-top: 3px solid var(--brand-primary);
 }
 .usc-embedded .conversation {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
   background: #f7f8ff;
+}
+.usc-embedded #messages {
+  flex: 1 1 0;
+  min-height: 48px;
+  height: auto;
+}
+.usc-embedded .conversation > :not(#messages) {
+  flex-shrink: 0;
+}
+.usc-embedded #options:empty {
+  margin: 0;
+}
+.usc-embedded #options {
+  max-height: min(7rem, 17vh);
+  overflow: auto;
+}
+.usc-embedded #options button {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.usc-embedded #usc-questions-list {
+  max-height: min(14rem, 19vh);
 }
 .usc-embedded #messages .bot {
   border: 1px solid #dfe4f1;
@@ -191,7 +227,9 @@ button:disabled { cursor: wait; opacity: .7; }
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 8px;
+  max-height: min(16rem, 26vh);
   margin-bottom: 12px;
+  overflow: auto;
 }
 .usc-composer-actions > :only-child,
 .usc-composer-actions > details[open] {
@@ -289,24 +327,22 @@ button:disabled { cursor: wait; opacity: .7; }
 .usc-embedded.usc-fullscreen {
   background: #fff;
 }
-.usc-fullscreen main {
-  display: flex;
-  flex-direction: column;
-  min-height: 100vh;
-  min-height: 100dvh;
-  overflow: visible;
-}
 .usc-fullscreen header {
   padding-top: max(14px, env(safe-area-inset-top));
 }
-.usc-fullscreen .conversation {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-}
-.usc-fullscreen #messages {
-  flex: 1 0 auto;
-}
 .usc-fullscreen .usc-composer {
   padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+
+
+@media (max-height: 415px) {
+  .usc-embedded header,
+  .usc-embedded .conversation { padding-block: 8px; }
+  .usc-embedded .brand-logo { max-height: 32px; }
+  .usc-embedded .usc-composer { padding-block: 8px; }
+  .usc-embedded .usc-composer-actions { margin-bottom: 6px; }
+  .usc-embedded .compose { min-height: 52px; }
+  .usc-embedded .compose input,
+  .usc-embedded .compose button { min-height: 44px; }
+  .usc-embedded .usc-consent { margin-top: 6px; }
 }

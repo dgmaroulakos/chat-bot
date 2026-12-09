@@ -205,3 +205,30 @@ button:disabled { cursor: wait; opacity: .7; }
 .usc-composer .usc-callback input[type="tel"] {
   width: 100%;
 }
+
+.usc-contact {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid #dfe4f1;
+  border-radius: 12px;
+  background: #fff;
+}
+.usc-contact > summary {
+  cursor: pointer;
+  color: #000f9f;
+  font-weight: 650;
+}
+.usc-contact dl {
+  margin: 10px 0 0;
+  overflow-wrap: anywhere;
+}
+.usc-contact dt {
+  margin-top: 6px;
+  font-weight: 650;
+}
+.usc-contact dd {
+  margin: 0;
+}
+.usc-contact p {
+  margin: 10px 0 0;
+}

@@ -9,9 +9,16 @@ const input = document.querySelector('#message')
 const submit = form.querySelector('button')
 const transcriptKey = `site-chatbot:transcript:${settings.endpoint}`
 const consent = document.querySelector('#usc-history')
+const suggestions = document.querySelector('#usc-question-suggestions')
 let session
 let transcript = []
 let generation = 0
+let suggestionsHidden = false
+
+function showSuggestions(show) {
+  suggestionsHidden = !show
+  if (suggestions) suggestions.hidden = suggestionsHidden
+}
 
 function saveTranscript() {
   try {
@@ -19,6 +26,7 @@ function saveTranscript() {
       session,
       transcript: transcript.slice(-100),
       consent: Boolean(consent?.checked),
+      suggestionsHidden,
     }))
   } catch {
     // The widget still works when browser storage is disabled.
@@ -59,6 +67,7 @@ function addMessage(text, role, links = []) {
 async function ask(question, category = null) {
   const request = ++generation
   const save = wordpress.historyEnabled()
+  showSuggestions(false)
   addMessage(question, 'user')
   const results = await wordpress.search(category ? '' : question, category?.id)
   if (request !== generation) return
@@ -87,10 +96,19 @@ if (questions) {
     const button = document.createElement('button')
     button.type = 'button'
     button.textContent = question
-    button.addEventListener('click', () => ask(question))
+    button.addEventListener('click', () => {
+      input.focus()
+      return ask(question)
+    })
     questions.append(button)
   }
 }
+
+input.addEventListener('input', () => {
+  if (!suggestions || suggestionsHidden || !input.value.trim()) return
+  showSuggestions(false)
+  saveTranscript()
+})
 
 form.addEventListener('submit', async event => {
   event.preventDefault()
@@ -110,6 +128,7 @@ function reset() {
   session = globalThis.crypto?.randomUUID?.()
   wordpress.reset()
   transcript = []
+  showSuggestions(true)
   messages.replaceChildren()
   input.value = ''
   addMessage(`Καλώς ήρθες στο ${settings.site}. Τι ψάχνεις;`, 'bot')
@@ -127,6 +146,7 @@ function restore() {
     if (Array.isArray(saved?.transcript) && saved.transcript.length) {
       session = saved.session
       transcript = saved.transcript.slice(-100)
+      showSuggestions(!saved.suggestionsHidden && !transcript.some(message => message.role === 'user'))
       if (consent) consent.checked = saved.consent === true
       for (const message of transcript) renderMessage(message)
       return

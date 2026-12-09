@@ -39,6 +39,10 @@ add_action('admin_post_usc_manage', function () {
             'logo' => esc_url_raw(usc_input('logo'), ['https', 'http']),
             'color' => sanitize_hex_color(usc_input('color')) ?: '#000f9f',
             'contact' => esc_url_raw(usc_input('contact'), ['https', 'http']),
+            'contact_phone' => sanitize_text_field(usc_input('contact_phone')),
+            'contact_email' => sanitize_email(usc_input('contact_email')),
+            'contact_address' => sanitize_text_field(usc_input('contact_address')),
+            'contact_hours' => sanitize_text_field(usc_input('contact_hours')),
             'phone_mode' => usc_input('phone_mode') === 'international' ? 'international' : 'gr',
         ]);
     } elseif ($operation === 'index') {
@@ -100,10 +104,23 @@ function usc_render_settings() {
         printf('<p><label><input type="checkbox" name="%s" value="1" %s> %s</label></p>',
             esc_attr($key), checked($settings[$key], 1, false), esc_html($label));
     }
-    foreach (['name' => 'Όνομα βοηθού', 'logo' => 'URL λογοτύπου (προαιρετικό)', 'color' => 'Χρώμα κουμπιών', 'contact' => 'URL επικοινωνίας'] as $key => $label) {
+    foreach (['name' => 'Όνομα βοηθού', 'logo' => 'URL λογοτύπου (προαιρετικό)', 'color' => 'Χρώμα κουμπιών'] as $key => $label) {
         printf('<p><label>%s <input class="regular-text" name="%s" value="%s"></label></p>',
             esc_html($label), esc_attr($key), esc_attr($settings[$key]));
     }
+    echo '<fieldset><legend><strong>Στοιχεία επικοινωνίας</strong></legend>';
+    $contact_fields = [
+        'contact_phone' => ['Τηλέφωνο', 'tel'],
+        'contact_email' => ['Email', 'email'],
+        'contact_address' => ['Διεύθυνση', 'text'],
+        'contact_hours' => ['Ωράριο', 'text'],
+        'contact' => ['Σύνδεσμος σελίδας επικοινωνίας', 'text'],
+    ];
+    foreach ($contact_fields as $key => [$label, $type]) {
+        printf('<p><label>%s <input class="regular-text" type="%s" name="%s" value="%s"></label></p>',
+            esc_html($label), esc_attr($type), esc_attr($key), esc_attr($settings[$key]));
+    }
+    echo '<p class="description">Συμπλήρωσε μόνο όσα θέλεις να φαίνονται στο chat. Για διεθνές τηλέφωνο, χρησιμοποίησε + και κωδικό χώρας.</p></fieldset>';
     printf('<p><label>Μορφή τηλεφώνου <select name="phone_mode"><option value="gr" %s>Ελληνική</option><option value="international" %s>Διεθνής (+κωδικός χώρας)</option></select></label></p>',
         selected($settings['phone_mode'], 'gr', false), selected($settings['phone_mode'], 'international', false));
     echo '<fieldset><legend><strong>Κατηγορίες WordPress στην έναρξη</strong></legend>';

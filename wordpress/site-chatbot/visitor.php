@@ -79,10 +79,43 @@ function usc_frame() {
           <div id="messages" role="log" aria-label="Μηνύματα" tabindex="0"></div>
           <div id="options" class="usc-options" role="group" aria-label="Επιλογές θέματος"></div>
           <?php if ($settings['questions']) : ?>
-            <p class="usc-questions-title" id="usc-questions-title">Έτοιμες ερωτήσεις</p>
-            <div class="usc-options" id="usc-questions-list" role="group" aria-labelledby="usc-questions-title"></div>
+            <div id="usc-question-suggestions">
+              <p class="usc-questions-title" id="usc-questions-title">Έτοιμες ερωτήσεις</p>
+              <div class="usc-options" id="usc-questions-list" role="group" aria-labelledby="usc-questions-title"></div>
+            </div>
           <?php endif; ?>
-          <?php if ($settings['contact']) : ?>
+          <?php if ($settings['contact_phone'] || $settings['contact_email'] || $settings['contact_address'] || $settings['contact_hours']) : ?>
+            <details class="usc-contact">
+              <summary>Στοιχεία επικοινωνίας</summary>
+              <dl>
+                <?php if ($settings['contact_phone']) :
+                    $number = usc_phone($settings['contact_phone'], 'gr') ?: usc_phone($settings['contact_phone'], 'international');
+                    ?>
+                  <dt>Τηλέφωνο</dt>
+                  <dd><?php if ($number) : ?>
+                    <a href="<?php echo esc_url('tel:' . $number); ?>" target="_top"><?php echo esc_html($settings['contact_phone']); ?></a>
+                  <?php else : ?>
+                    <?php echo esc_html($settings['contact_phone']); ?>
+                  <?php endif; ?></dd>
+                <?php endif; ?>
+                <?php if ($settings['contact_email']) : ?>
+                  <dt>Email</dt>
+                  <dd><a href="<?php echo esc_url('mailto:' . $settings['contact_email']); ?>" target="_top"><?php echo esc_html($settings['contact_email']); ?></a></dd>
+                <?php endif; ?>
+                <?php if ($settings['contact_address']) : ?>
+                  <dt>Διεύθυνση</dt>
+                  <dd><?php echo esc_html($settings['contact_address']); ?></dd>
+                <?php endif; ?>
+                <?php if ($settings['contact_hours']) : ?>
+                  <dt>Ωράριο</dt>
+                  <dd><?php echo esc_html($settings['contact_hours']); ?></dd>
+                <?php endif; ?>
+              </dl>
+              <?php if ($settings['contact']) : ?>
+                <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Σελίδα επικοινωνίας</a></p>
+              <?php endif; ?>
+            </details>
+          <?php elseif ($settings['contact']) : ?>
             <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Επικοινωνία</a></p>
           <?php endif; ?>
         </section>

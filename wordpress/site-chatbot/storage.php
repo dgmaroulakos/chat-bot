@@ -62,6 +62,10 @@ function usc_settings() {
         'logo' => '',
         'color' => '#000f9f',
         'contact' => '',
+        'contact_phone' => '',
+        'contact_email' => '',
+        'contact_address' => '',
+        'contact_hours' => '',
         'phone_mode' => 'gr',
     ]);
 }

@@ -94,11 +94,18 @@ function usc_frame() {
             <?php if ($logo) : ?><img class="brand-logo" src="<?php echo esc_url($logo); ?>" alt="<?php echo esc_attr($site); ?>"><?php endif; ?>
             <h1><?php echo esc_html($name); ?></h1>
           </div>
-          <button id="reset" type="button">Νέα συνομιλία</button>
+          <div class="usc-header-actions">
+            <button id="reset" type="button">Νέα συνομιλία</button>
+            <button id="usc-close" type="button" aria-label="Κλείσιμο συνομιλίας" hidden><span aria-hidden="true">×</span></button>
+          </div>
         </header>
         <section class="conversation" aria-label="Συνομιλία">
           <div id="messages" role="log" aria-label="Μηνύματα" tabindex="0"></div>
           <div id="options" class="usc-options" role="group" aria-label="Επιλογές θέματος"></div>
+          <div class="usc-search-feedback">
+            <p id="usc-search-status" role="status"></p>
+            <button id="usc-search-retry" type="button" hidden>Δοκίμασε ξανά</button>
+          </div>
           <?php if ($settings['questions']) : ?>
             <div id="usc-question-suggestions">
               <p class="usc-questions-title" id="usc-questions-title">Έτοιμες ερωτήσεις</p>

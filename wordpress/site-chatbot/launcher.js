@@ -6,6 +6,12 @@ document.querySelectorAll('.usc-launcher').forEach(launcher => {
     if (!frame.hasAttribute('src')) frame.src = frame.dataset.src
   }
 
+  window.addEventListener('message', event => {
+    if (event.origin !== location.origin || event.source !== frame.contentWindow || event.data !== 'site-chatbot:close') return
+    launcher.open = false
+    launcher.querySelector('summary').focus()
+  })
+
   launcher.addEventListener('toggle', () => {
     if (launcher.open) loadFrame()
     try {

@@ -249,3 +249,39 @@ button:disabled { cursor: wait; opacity: .7; }
 .usc-contact p {
   margin: 10px 0 0;
 }
+
+.usc-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+#usc-close {
+  min-width: 44px;
+  padding: 0 8px;
+  border-color: #cbd2e9;
+  background: #fff;
+  color: #000f9f;
+  font-size: 1.5rem;
+  line-height: 1;
+}
+#usc-close:hover {
+  background: #edf0ff;
+}
+.usc-search-feedback p {
+  margin: 8px 0 0;
+  font-size: .85rem;
+}
+.usc-search-feedback p:empty {
+  margin: 0;
+}
+#usc-search-retry {
+  margin-top: 6px;
+  border-color: #cbd2e9;
+  background: #fff;
+  color: #000f9f;
+}
+@media (max-width: 370px) {
+  .usc-embedded header { gap: 8px; }
+  .usc-header-actions #reset { padding-inline: 8px; }
+}

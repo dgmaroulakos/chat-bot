@@ -7,6 +7,10 @@ const options = document.querySelector('#options')
 const form = document.querySelector('#chat-form')
 const input = document.querySelector('#message')
 const submit = form.querySelector('button')
+const searchStatus = document.querySelector('#usc-search-status')
+const retry = document.querySelector('#usc-search-retry')
+const close = document.querySelector('#usc-close')
+const searchButtons = [submit]
 const transcriptKey = `site-chatbot:transcript:${settings.endpoint}`
 const consent = document.querySelector('#usc-history')
 const suggestions = document.querySelector('#usc-question-suggestions')
@@ -14,6 +18,13 @@ let session
 let transcript = []
 let generation = 0
 let suggestionsHidden = false
+let failedSearch = null
+
+function showSearchStatus(text, searching = false) {
+  searchStatus.textContent = text
+  for (const button of searchButtons) button.disabled = searching
+  retry.hidden = !failedSearch
+}
 
 function showSuggestions(show) {
   suggestionsHidden = !show
@@ -64,19 +75,47 @@ function addMessage(text, role, links = []) {
   saveTranscript()
 }
 
-async function ask(question, category = null) {
+async function runSearch(search) {
   const request = ++generation
-  const save = wordpress.historyEnabled()
+  failedSearch = null
+  showSearchStatus('Αναζήτηση στον ιστότοπο…', true)
+  try {
+    const { question, category, save } = search
+    const results = await wordpress.search(category ? '' : question, category?.id)
+    if (request !== generation) return
+    const excerpt = results[0]?.excerpt
+    const response = results.length
+      ? (excerpt ? excerpt + ' Δες περισσότερα στους σχετικούς συνδέσμους.' : 'Βρήκα αυτές τις σχετικές δημοσιεύσεις.')
+      : 'Δεν βρήκα κάτι σχετικό. Δοκίμασε μία ή δύο λέξεις που περιγράφουν αυτό που ψάχνεις.'
+    addMessage(response, 'bot', results)
+    if (save && session) wordpress.record(session, question, [response])
+    showSearchStatus('')
+  } catch {
+    if (request !== generation) return
+    failedSearch = search
+    showSearchStatus('Η αναζήτηση δεν ολοκληρώθηκε. Μπορείς να δοκιμάσεις ξανά.')
+  }
+}
+
+function ask(question, category = null) {
   showSuggestions(false)
   addMessage(question, 'user')
-  const results = await wordpress.search(category ? '' : question, category?.id)
-  if (request !== generation) return
-  const excerpt = results[0]?.excerpt
-  const response = results.length
-    ? (excerpt ? excerpt + ' Δες περισσότερα στους σχετικούς συνδέσμους.' : 'Βρήκα αυτές τις σχετικές δημοσιεύσεις.')
-    : 'Δεν βρήκα σχετική δημοσίευση. Δοκίμασε άλλη διατύπωση ή διάλεξε κατηγορία.'
-  addMessage(response, 'bot', results)
-  if (save && session) wordpress.record(session, question, [response])
+  return runSearch({ question, category, save: wordpress.historyEnabled() })
+}
+
+retry.addEventListener('click', () => {
+  if (!failedSearch) return
+  input.focus()
+  return runSearch(failedSearch)
+})
+
+if (window.parent !== window) {
+  const closeChat = () => window.parent.postMessage('site-chatbot:close', location.origin)
+  close.hidden = false
+  close.addEventListener('click', closeChat)
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && !event.defaultPrevented && !event.isComposing) closeChat()
+  })
 }
 
 for (const category of settings.topics) {
@@ -87,6 +126,7 @@ for (const category of settings.topics) {
     wordpress.topic(category.id)
     await ask(category.text, category)
   })
+  searchButtons.push(button)
   options.append(button)
 }
 
@@ -100,6 +140,7 @@ if (questions) {
       input.focus()
       return ask(question)
     })
+    searchButtons.push(button)
     questions.append(button)
   }
 }
@@ -113,18 +154,16 @@ input.addEventListener('input', () => {
 form.addEventListener('submit', async event => {
   event.preventDefault()
   const question = input.value.trim()
-  if (!question) return
+  if (!question || submit.disabled) return
   input.value = ''
-  submit.disabled = true
-  try {
-    await ask(question)
-  } finally {
-    submit.disabled = false
-  }
+  input.focus()
+  await ask(question)
 })
 
 function reset() {
   generation += 1
+  failedSearch = null
+  showSearchStatus('')
   session = globalThis.crypto?.randomUUID?.()
   wordpress.reset()
   transcript = []

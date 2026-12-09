@@ -1,12 +1,20 @@
 export function connectWordPress(config) {
   async function send(operation, fields = {}) {
     const body = new URLSearchParams({ action: 'usc_request', nonce: config.nonce, operation, ...fields })
-    const response = await fetch(config.endpoint, { method: 'POST', credentials: 'same-origin', body })
-    const result = await response.json()
-    if (!response.ok || !result.success) {
-      throw new Error(result.data?.message || 'Η υπηρεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά.')
+    const controller = new AbortController()
+    const timeout = setTimeout(() => controller.abort(), 12000)
+    try {
+      const response = await fetch(config.endpoint, {
+        method: 'POST', credentials: 'same-origin', signal: controller.signal, body,
+      })
+      const result = await response.json()
+      if (!response.ok || !result.success) {
+        throw new Error(result.data?.message || 'Η υπηρεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά.')
+      }
+      return result.data
+    } finally {
+      clearTimeout(timeout)
     }
-    return result.data
   }
 
   const history = document.querySelector('#usc-history')
@@ -40,7 +48,8 @@ export function connectWordPress(config) {
         callback.reset()
         status.textContent = 'Το αίτημά σου καταχωρίστηκε για τη γραμματεία.'
       } catch (error) {
-        status.textContent = error instanceof SyntaxError ? 'Η υπηρεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά.' : error.message
+        const connectionError = error instanceof SyntaxError || error instanceof TypeError || error.name === 'AbortError'
+        status.textContent = connectionError ? 'Η υπηρεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά.' : error.message
       } finally {
         button.disabled = false
       }
@@ -53,7 +62,7 @@ export function connectWordPress(config) {
 
   analytics('open')
   return {
-    search: (question, category = '') => send('search', { question, category }).catch(() => []),
+    search: (question, category = '') => send('search', { question, category }),
     topic: topic => analytics('topic', { topic }),
     historyEnabled: () => Boolean(history?.checked),
     reset() {

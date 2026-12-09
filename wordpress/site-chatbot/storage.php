@@ -114,10 +114,11 @@ function usc_index_site() {
 }
 
 function usc_words($text) {
+    $text = preg_replace('/\p{M}+/u', '', $text) ?? $text;
     $words = preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY);
     $fold = [
         'Ά'=>'Α', 'ά'=>'α', 'Έ'=>'Ε', 'έ'=>'ε', 'Ή'=>'Η', 'ή'=>'η', 'Ί'=>'Ι', 'ί'=>'ι',
-        'Ό'=>'Ο', 'ό'=>'ο', 'Ύ'=>'Υ', 'ύ'=>'υ', 'Ώ'=>'Ω', 'ώ'=>'ω', 'ς'=>'σ',
+        'Ό'=>'Ο', 'ό'=>'ο', 'Ύ'=>'Υ', 'ύ'=>'υ', 'Ώ'=>'Ω', 'ώ'=>'ω', 'ς'=>'σ', 'Ϊ'=>'Ι', 'ϊ'=>'ι', 'ΐ'=>'ι', 'Ϋ'=>'Υ', 'ϋ'=>'υ', 'ΰ'=>'υ',
     ];
     $greek = array_combine(preg_split('//u', 'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩ', -1, PREG_SPLIT_NO_EMPTY),
         preg_split('//u', 'αβγδεζηθικλμνξοπρστυφχψω', -1, PREG_SPLIT_NO_EMPTY));
@@ -133,11 +134,21 @@ function usc_search($question, $category = 0) {
     if (!$words && !$category) {
         return [];
     }
+    $query = array_map('usc_query_variants', $words);
+    // The semicolon key types a tonos when the Greek layout is active.
+    preg_match_all('/[a-z]+(?:;[aehiovy][a-z]*)+/i', $question, $with_tonos);
+    foreach (array_slice(array_unique($with_tonos[0]), 0, 12) as $typed) {
+        $joined = usc_query_variants(strtolower(str_replace(';', '', $typed)));
+        if ($joined['keyboard'] !== '') {
+            $query[] = ['word' => '', 'keyboard' => $joined['keyboard'], 'greeklish' => []];
+        }
+    }
+    $use_greeklish = (bool) array_filter(array_column($query, 'greeklish'));
     $index = get_option('usc_index', []);
     $ranked = [];
     foreach ($index['entries'] ?? [] as $entry) {
         $title_words = usc_words($entry['title']);
-        $score = 4 * count(array_intersect($words, $title_words)) + count(array_intersect($words, $entry['terms']));
+        $score = 4 * usc_match_score($query, $title_words, $use_greeklish) + usc_match_score($query, $entry['terms'], $use_greeklish);
         if ($score || $category) {
             $ranked[] = [$score, $entry];
         }

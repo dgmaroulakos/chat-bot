@@ -7,10 +7,25 @@ const options = document.querySelector('#options')
 const form = document.querySelector('#chat-form')
 const input = document.querySelector('#message')
 const submit = form.querySelector('button')
+const transcriptKey = `site-chatbot:transcript:${settings.endpoint}`
+const consent = document.querySelector('#usc-history')
 let session
+let transcript = []
 let generation = 0
 
-function addMessage(text, role, links = []) {
+function saveTranscript() {
+  try {
+    sessionStorage.setItem(transcriptKey, JSON.stringify({
+      session,
+      transcript: transcript.slice(-100),
+      consent: Boolean(consent?.checked),
+    }))
+  } catch {
+    // The widget still works when browser storage is disabled.
+  }
+}
+
+function renderMessage({text, role, links}) {
   const message = document.createElement('p')
   message.className = role
   const label = document.createElement('span')
@@ -23,12 +38,22 @@ function addMessage(text, role, links = []) {
     const link = document.createElement('a')
     link.href = url.href
     link.textContent = result.text
-    link.target = '_blank'
-    link.rel = 'noopener noreferrer'
+    link.target = '_top'
     message.append(link)
   }
   messages.append(message)
   messages.scrollTop = messages.scrollHeight
+}
+
+function addMessage(text, role, links = []) {
+  const message = { text, role, links }
+  transcript.push(message)
+  renderMessage(message)
+  if (transcript.length > 100) {
+    transcript.shift()
+    messages.firstElementChild?.remove()
+  }
+  saveTranscript()
 }
 
 async function ask(question, category = null) {
@@ -73,6 +98,7 @@ function reset() {
   generation += 1
   session = globalThis.crypto?.randomUUID?.()
   wordpress.reset()
+  transcript = []
   messages.replaceChildren()
   input.value = ''
   addMessage(`Καλώς ήρθες στο ${settings.site}. Τι ψάχνεις;`, 'bot')
@@ -82,4 +108,22 @@ document.querySelector('#reset').addEventListener('click', () => {
   reset()
   input.focus()
 })
-reset()
+consent?.addEventListener('change', saveTranscript)
+
+function restore() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(transcriptKey))
+    if (Array.isArray(saved?.transcript) && saved.transcript.length) {
+      session = saved.session
+      transcript = saved.transcript.slice(-100)
+      if (consent) consent.checked = saved.consent === true
+      for (const message of transcript) renderMessage(message)
+      return
+    }
+  } catch {
+    // Reset below also clears any partially restored messages.
+  }
+  reset()
+}
+
+restore()

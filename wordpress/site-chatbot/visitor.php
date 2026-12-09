@@ -78,7 +78,7 @@ function usc_frame() {
           <div id="messages" role="log" aria-label="Μηνύματα" tabindex="0"></div>
           <div id="options" aria-label="Επιλογές θέματος"></div>
           <?php if ($settings['contact']) : ?>
-            <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_blank" rel="noopener noreferrer">Επικοινωνία</a></p>
+            <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Επικοινωνία</a></p>
           <?php endif; ?>
         </section>
         <form id="chat-form">

@@ -49,6 +49,7 @@ function usc_frame() {
         'endpoint' => admin_url('admin-ajax.php', 'relative'),
         'nonce' => wp_create_nonce('usc_visitor'),
         'topics' => $settings['topics'] ? array_values(usc_site_categories($settings['topics'])) : [],
+        'questions' => $settings['questions'],
         'analytics' => (bool) $settings['analytics'],
         'history' => (bool) $settings['history'],
     ];
@@ -76,7 +77,11 @@ function usc_frame() {
         </header>
         <section class="conversation" aria-label="Συνομιλία">
           <div id="messages" role="log" aria-label="Μηνύματα" tabindex="0"></div>
-          <div id="options" aria-label="Επιλογές θέματος"></div>
+          <div id="options" class="usc-options" role="group" aria-label="Επιλογές θέματος"></div>
+          <?php if ($settings['questions']) : ?>
+            <p class="usc-questions-title" id="usc-questions-title">Έτοιμες ερωτήσεις</p>
+            <div class="usc-options" id="usc-questions-list" role="group" aria-labelledby="usc-questions-title"></div>
+          <?php endif; ?>
           <?php if ($settings['contact']) : ?>
             <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Επικοινωνία</a></p>
           <?php endif; ?>

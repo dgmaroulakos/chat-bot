@@ -81,6 +81,17 @@ for (const category of settings.topics) {
   options.append(button)
 }
 
+const questions = document.querySelector('#usc-questions-list')
+if (questions) {
+  for (const question of settings.questions ?? []) {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.textContent = question
+    button.addEventListener('click', () => ask(question))
+    questions.append(button)
+  }
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault()
   const question = input.value.trim()

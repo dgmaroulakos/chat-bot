@@ -57,6 +57,7 @@ function usc_settings() {
         'history' => 0,
         'callback' => 1,
         'topics' => [],
+        'questions' => [],
         'name' => '',
         'logo' => '',
         'color' => '#000f9f',

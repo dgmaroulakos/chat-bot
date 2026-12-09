@@ -5,6 +5,20 @@ add_action('admin_menu', function () {
     add_menu_page('Site Chatbot', 'Site Chatbot', 'manage_options', 'usc-chatbot', 'usc_dashboard', 'dashicons-format-chat');
 });
 
+function usc_parse_questions($input) {
+    $questions = [];
+    foreach (preg_split('/\R/u', $input) ?: [] as $line) {
+        $question = wp_html_excerpt(sanitize_text_field($line), 120);
+        if ($question !== '' && !in_array($question, $questions, true)) {
+            $questions[] = $question;
+        }
+        if (count($questions) === 8) {
+            break;
+        }
+    }
+    return $questions;
+}
+
 add_action('admin_post_usc_manage', function () {
     if (!current_user_can('manage_options')) {
         wp_die('Η πρόσβαση περιορίζεται στους διαχειριστές.', '', ['response' => 403]);
@@ -20,6 +34,7 @@ add_action('admin_post_usc_manage', function () {
             'history' => (int) (usc_input('history') === '1'),
             'callback' => (int) (usc_input('callback') === '1'),
             'topics' => $topics,
+            'questions' => usc_parse_questions(usc_input('questions')),
             'name' => sanitize_text_field(usc_input('name')),
             'logo' => esc_url_raw(usc_input('logo'), ['https', 'http']),
             'color' => sanitize_hex_color(usc_input('color')) ?: '#000f9f',
@@ -97,6 +112,10 @@ function usc_render_settings() {
             $key, checked(in_array($key, $settings['topics'], true), true, false), esc_html($category['text']));
     }
     echo '<p class="description">Διάλεξε τις κατηγορίες που θέλεις να φαίνονται στο chat. Αν μείνουν κενές, ο επισκέπτης μπορεί να γράψει την ερώτησή του.</p></fieldset>';
+    echo '<p><label for="usc-questions"><strong>Έτοιμες ερωτήσεις</strong></label></p>';
+    printf('<textarea id="usc-questions" name="questions" class="large-text" rows="5" aria-describedby="usc-questions-help">%s</textarea>',
+        esc_textarea(implode("\n", $settings['questions'])));
+    echo '<p class="description" id="usc-questions-help">Μία ερώτηση ανά γραμμή, έως 8 ερωτήσεις και 120 χαρακτήρες ανά ερώτηση. Κενό πεδίο: απόκρυψη επιλογών.</p>';
     submit_button('Αποθήκευση ρυθμίσεων');
     echo '</form><h2>Σάρωση περιεχομένου</h2>';
     echo '<p>Ευρετηριάζει έως 200 δημοσιευμένες εγγραφές του WordPress. Εκτέλεσέ την ξανά μετά από αλλαγές στο περιεχόμενο.</p>';

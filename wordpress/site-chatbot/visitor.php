@@ -8,11 +8,31 @@ add_action('wp_enqueue_scripts', function () {
 
 add_action('wp_footer', function () {
     $url = add_query_arg('action', 'usc_frame', admin_url('admin-ajax.php', 'relative'));
-    $primary = usc_settings()['color'];
-    $ink = usc_button_color($primary);
-    echo '<details class="usc-launcher" style="--brand-primary:' . esc_attr($primary)
-        . ';--brand-ink:' . esc_attr($ink) . '"><summary>Τι ψάχνεις;</summary>';
-    echo '<iframe title="Βοηθός ιστοτόπου" data-src="' . esc_url($url) . '"></iframe></details>';
+    $settings = usc_settings();
+    $primary = $settings['launcher_background'] ?: $settings['color'];
+    $ink = $settings['launcher_foreground'] ?: usc_button_color($primary);
+    $name = $settings['name'] ?: 'Βοηθός ιστοτόπου';
+    $paths = [
+        'chat' => 'M5 5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9l-5 3v-4a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2Z M8 10h8 M8 14h5',
+        'help' => 'M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z M9 9a3 3 0 1 1 5 2c-1.3 1-2 1.4-2 3 M12 17h.01',
+        'message' => 'M5 5h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2Z M3 7l9 6 9-6',
+    ];
+    ?>
+    <details class="usc-launcher usc-launcher--<?php echo esc_attr($settings['launcher_position']); ?>"
+        data-effect="<?php echo esc_attr($settings['launcher_effect']); ?>"
+        style="--brand-primary:<?php echo esc_attr($primary); ?>;--brand-ink:<?php echo esc_attr($ink); ?>">
+      <summary>
+        <?php if (isset($paths[$settings['launcher_icon']])) : ?>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">
+            <path d="<?php echo esc_attr($paths[$settings['launcher_icon']]); ?>"/>
+          </svg>
+        <?php endif; ?>
+        <span><?php echo esc_html($settings['launcher_text']); ?></span>
+      </summary>
+      <iframe title="<?php echo esc_attr($name); ?>" data-src="<?php echo esc_url($url); ?>"></iframe>
+    </details>
+    <?php
 });
 
 foreach (['usc_frame', 'usc_request'] as $action) {

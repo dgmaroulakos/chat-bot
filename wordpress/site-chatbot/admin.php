@@ -29,7 +29,12 @@ add_action('admin_post_usc_manage', function () {
     if ($operation === 'settings') {
         $topics = isset($_POST['topics']) && is_array($_POST['topics']) ? wp_unslash($_POST['topics']) : [];
         $topics = array_values(array_intersect(array_keys(usc_site_categories()), array_map('absint', array_filter($topics, 'is_string'))));
-        update_option('usc_settings', [
+        $launcher = [];
+        foreach (usc_launcher_choices() as $key => $choices) {
+            $value = usc_input($key);
+            $launcher[$key] = isset($choices[$value]) ? $value : array_key_first($choices);
+        }
+        update_option('usc_settings', $launcher + [
             'analytics' => (int) (usc_input('analytics') === '1'),
             'history' => (int) (usc_input('history') === '1'),
             'callback' => (int) (usc_input('callback') === '1'),
@@ -38,6 +43,9 @@ add_action('admin_post_usc_manage', function () {
             'name' => sanitize_text_field(usc_input('name')),
             'logo' => esc_url_raw(usc_input('logo'), ['https', 'http']),
             'color' => sanitize_hex_color(usc_input('color')) ?: '#000f9f',
+            'launcher_text' => wp_html_excerpt(sanitize_text_field(usc_input('launcher_text')), 60) ?: 'Τι ψάχνεις;',
+            'launcher_background' => sanitize_hex_color(usc_input('launcher_background')) ?: '',
+            'launcher_foreground' => sanitize_hex_color(usc_input('launcher_foreground')) ?: '',
             'contact' => esc_url_raw(usc_input('contact'), ['https', 'http']),
             'contact_phone' => sanitize_text_field(usc_input('contact_phone')),
             'contact_email' => sanitize_email(usc_input('contact_email')),
@@ -108,6 +116,23 @@ function usc_render_settings() {
         printf('<p><label>%s <input class="regular-text" name="%s" value="%s"></label></p>',
             esc_html($label), esc_attr($key), esc_attr($settings[$key]));
     }
+    echo '<fieldset><legend><strong>Σταθερό κουμπί συνομιλίας</strong></legend>';
+    printf('<p><label>Κείμενο κουμπιού <input class="regular-text" name="launcher_text" maxlength="60" value="%s"></label></p>',
+        esc_attr($settings['launcher_text']));
+    foreach (['launcher_background' => 'Χρώμα φόντου', 'launcher_foreground' => 'Χρώμα κειμένου και εικονιδίου'] as $key => $label) {
+        printf('<p><label>%s <input class="regular-text" name="%s" placeholder="#000f9f" value="%s"></label></p>',
+            esc_html($label), esc_attr($key), esc_attr($settings[$key]));
+    }
+    echo '<p class="description">Κενό φόντου: χρήση του βασικού χρώματος. Κενό κειμένου: αυτόματη αντίθεση.</p>';
+    $launcher_labels = ['launcher_icon' => 'Εικονίδιο', 'launcher_position' => 'Θέση', 'launcher_effect' => 'Εφέ στο πέρασμα του δείκτη'];
+    foreach (usc_launcher_choices() as $key => $choices) {
+        printf('<p><label>%s <select name="%s">', esc_html($launcher_labels[$key]), esc_attr($key));
+        foreach ($choices as $value => $label) {
+            printf('<option value="%s" %s>%s</option>', esc_attr($value), selected($settings[$key], $value, false), esc_html($label));
+        }
+        echo '</select></label></p>';
+    }
+    echo '</fieldset>';
     echo '<fieldset><legend><strong>Στοιχεία επικοινωνίας</strong></legend>';
     $contact_fields = [
         'contact_phone' => ['Τηλέφωνο', 'tel'],

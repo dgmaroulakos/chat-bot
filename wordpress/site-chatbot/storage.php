@@ -51,6 +51,14 @@ function usc_record($kind, $payload = '', $session = '') {
     ]) !== false;
 }
 
+function usc_launcher_choices() {
+    return [
+        'launcher_icon' => ['none' => 'Χωρίς εικονίδιο', 'chat' => 'Συνομιλία', 'help' => 'Βοήθεια', 'message' => 'Μήνυμα'],
+        'launcher_position' => ['right' => 'Κάτω δεξιά', 'left' => 'Κάτω αριστερά'],
+        'launcher_effect' => ['none' => 'Χωρίς εφέ', 'lift' => 'Ανύψωση', 'pulse' => 'Παλλόμενο περίγραμμα'],
+    ];
+}
+
 function usc_settings() {
     return wp_parse_args(get_option('usc_settings', []), [
         'analytics' => 1,
@@ -61,6 +69,12 @@ function usc_settings() {
         'name' => '',
         'logo' => '',
         'color' => '#000f9f',
+        'launcher_text' => 'Τι ψάχνεις;',
+        'launcher_background' => '',
+        'launcher_foreground' => '',
+        'launcher_icon' => 'none',
+        'launcher_position' => 'right',
+        'launcher_effect' => 'none',
         'contact' => '',
         'contact_phone' => '',
         'contact_email' => '',

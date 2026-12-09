@@ -1,0 +1,66 @@
+export function connectWordPress(config) {
+  async function send(operation, fields = {}) {
+    const body = new URLSearchParams({ action: 'usc_request', nonce: config.nonce, operation, ...fields })
+    const response = await fetch(config.endpoint, { method: 'POST', credentials: 'same-origin', body })
+    const result = await response.json()
+    if (!response.ok || !result.success) {
+      throw new Error(result.data?.message || 'Η υπηρεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά.')
+    }
+    return result.data
+  }
+
+  const history = document.querySelector('#usc-history')
+  const historyStatus = document.querySelector('#usc-history-status')
+  const callback = document.querySelector('#usc-callback')
+
+  if (callback) {
+    callback.addEventListener('submit', async event => {
+      event.preventDefault()
+      const phone = document.querySelector('#usc-phone')
+      const status = document.querySelector('#usc-callback-status')
+      const button = callback.querySelector('button')
+      const number = phone.value.replace(/[\s().-]+/g, '')
+      if (!/^(?:\+30|0030)?(?:2\d{9}|69\d{8})$/.test(number)) {
+        status.textContent = 'Πληκτρολόγησε ελληνικό κινητό ή σταθερό με 10 ψηφία, προαιρετικά με +30.'
+        phone.focus()
+        return
+      }
+      button.disabled = true
+      status.textContent = 'Αποστολή…'
+      try {
+        await send('callback', {
+          phone: number,
+          consent: document.querySelector('#usc-phone-consent').checked ? '1' : '0',
+          website: document.querySelector('#usc-website').value,
+        })
+        callback.reset()
+        status.textContent = 'Το αίτημά σου καταχωρίστηκε για τη γραμματεία.'
+      } catch (error) {
+        status.textContent = error instanceof SyntaxError ? 'Η υπηρεσία δεν είναι διαθέσιμη. Δοκίμασε ξανά.' : error.message
+      } finally {
+        button.disabled = false
+      }
+    })
+  }
+
+  function analytics(operation, fields) {
+    if (config.analytics) send(operation, fields).catch(() => {})
+  }
+
+  analytics('open')
+  return {
+    topics: config.topics,
+    search: question => send('search', { question }).catch(() => []),
+    topic: topic => analytics('topic', { topic }),
+    historyEnabled: () => Boolean(history?.checked),
+    reset() {
+      if (history) history.checked = false
+      if (historyStatus) historyStatus.textContent = ''
+    },
+    record(session, question, answers) {
+      if (!history?.checked) return
+      send('turn', { consent: '1', session, question, answer: answers.join('\n') })
+        .catch(() => { historyStatus.textContent = 'Κάποια μηνύματα δεν αποθηκεύτηκαν στο ιστορικό.' })
+    },
+  }
+}

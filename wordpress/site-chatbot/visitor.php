@@ -38,6 +38,7 @@ function usc_frame() {
     $assets = plugins_url('assets/', __FILE__);
     $version = '?ver=' . USC_VERSION;
     $settings = usc_settings();
+    $has_contact_details = $settings['contact_phone'] || $settings['contact_email'] || $settings['contact_address'] || $settings['contact_hours'];
     $site = get_bloginfo('name') ?: 'στον ιστότοπό μας';
     $name = $settings['name'] ?: 'Βοηθός ιστοτόπου';
     $logo = $settings['logo'] ?: wp_get_attachment_image_url((int) get_theme_mod('custom_logo'), 'medium');
@@ -84,56 +85,60 @@ function usc_frame() {
               <div class="usc-options" id="usc-questions-list" role="group" aria-labelledby="usc-questions-title"></div>
             </div>
           <?php endif; ?>
-          <?php if ($settings['contact_phone'] || $settings['contact_email'] || $settings['contact_address'] || $settings['contact_hours']) : ?>
-            <details class="usc-contact">
-              <summary>Στοιχεία επικοινωνίας</summary>
-              <dl>
-                <?php if ($settings['contact_phone']) :
-                    $number = usc_phone($settings['contact_phone'], 'gr') ?: usc_phone($settings['contact_phone'], 'international');
-                    ?>
-                  <dt>Τηλέφωνο</dt>
-                  <dd><?php if ($number) : ?>
-                    <a href="<?php echo esc_url('tel:' . $number); ?>" target="_top"><?php echo esc_html($settings['contact_phone']); ?></a>
-                  <?php else : ?>
-                    <?php echo esc_html($settings['contact_phone']); ?>
-                  <?php endif; ?></dd>
-                <?php endif; ?>
-                <?php if ($settings['contact_email']) : ?>
-                  <dt>Email</dt>
-                  <dd><a href="<?php echo esc_url('mailto:' . $settings['contact_email']); ?>" target="_top"><?php echo esc_html($settings['contact_email']); ?></a></dd>
-                <?php endif; ?>
-                <?php if ($settings['contact_address']) : ?>
-                  <dt>Διεύθυνση</dt>
-                  <dd><?php echo esc_html($settings['contact_address']); ?></dd>
-                <?php endif; ?>
-                <?php if ($settings['contact_hours']) : ?>
-                  <dt>Ωράριο</dt>
-                  <dd><?php echo esc_html($settings['contact_hours']); ?></dd>
-                <?php endif; ?>
-              </dl>
-              <?php if ($settings['contact']) : ?>
-                <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Σελίδα επικοινωνίας</a></p>
-              <?php endif; ?>
-            </details>
-          <?php elseif ($settings['contact']) : ?>
-            <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Επικοινωνία</a></p>
-          <?php endif; ?>
         </section>
         <footer class="usc-composer">
-          <?php if ($settings['callback']) : ?>
-            <details class="usc-callback">
-              <summary>Ζήτησε να σε καλέσουμε</summary>
-              <form id="usc-callback">
-                <label for="usc-phone">Τηλέφωνο</label>
-                <input id="usc-phone" type="tel" autocomplete="tel" placeholder="<?php echo $settings['phone_mode'] === 'gr' ? '+30 69…' : '+…'; ?>" maxlength="32" required>
-                <label class="usc-consent"><input id="usc-phone-consent" type="checkbox" required>
-                  Συμφωνώ να χρησιμοποιηθεί ο αριθμός για επανάκληση και να διατηρηθεί για έως 30 ημέρες.
-                </label>
-                <input id="usc-website" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
-                <button type="submit">Αποστολή αιτήματος</button>
-                <p class="usc-note" id="usc-callback-status" role="status"></p>
-              </form>
-            </details>
+          <?php if ($settings['callback'] || $has_contact_details || $settings['contact']) : ?>
+            <div class="usc-composer-actions">
+              <?php if ($settings['callback']) : ?>
+                <details class="usc-callback">
+                  <summary>Ζήτησε να σε καλέσουμε</summary>
+                  <form id="usc-callback">
+                    <label for="usc-phone">Τηλέφωνο</label>
+                    <input id="usc-phone" type="tel" autocomplete="tel" placeholder="<?php echo $settings['phone_mode'] === 'gr' ? '+30 69…' : '+…'; ?>" maxlength="32" required>
+                    <label class="usc-consent"><input id="usc-phone-consent" type="checkbox" required>
+                      Συμφωνώ να χρησιμοποιηθεί ο αριθμός για επανάκληση και να διατηρηθεί για έως 30 ημέρες.
+                    </label>
+                    <input id="usc-website" type="text" hidden tabindex="-1" autocomplete="off" aria-hidden="true">
+                    <button type="submit">Αποστολή αιτήματος</button>
+                    <p class="usc-note" id="usc-callback-status" role="status"></p>
+                  </form>
+                </details>
+              <?php endif; ?>
+              <?php if ($has_contact_details) : ?>
+                <details class="usc-contact">
+                  <summary>Στοιχεία επικοινωνίας</summary>
+                  <dl>
+                    <?php if ($settings['contact_phone']) :
+                        $number = usc_phone($settings['contact_phone'], 'gr') ?: usc_phone($settings['contact_phone'], 'international');
+                        ?>
+                      <dt>Τηλέφωνο</dt>
+                      <dd><?php if ($number) : ?>
+                        <a href="<?php echo esc_url('tel:' . $number); ?>" target="_top"><?php echo esc_html($settings['contact_phone']); ?></a>
+                      <?php else : ?>
+                        <?php echo esc_html($settings['contact_phone']); ?>
+                      <?php endif; ?></dd>
+                    <?php endif; ?>
+                    <?php if ($settings['contact_email']) : ?>
+                      <dt>Email</dt>
+                      <dd><a href="<?php echo esc_url('mailto:' . $settings['contact_email']); ?>" target="_top"><?php echo esc_html($settings['contact_email']); ?></a></dd>
+                    <?php endif; ?>
+                    <?php if ($settings['contact_address']) : ?>
+                      <dt>Διεύθυνση</dt>
+                      <dd><?php echo esc_html($settings['contact_address']); ?></dd>
+                    <?php endif; ?>
+                    <?php if ($settings['contact_hours']) : ?>
+                      <dt>Ωράριο</dt>
+                      <dd><?php echo esc_html($settings['contact_hours']); ?></dd>
+                    <?php endif; ?>
+                  </dl>
+                  <?php if ($settings['contact']) : ?>
+                    <p><a href="<?php echo esc_url($settings['contact']); ?>" target="_top">Σελίδα επικοινωνίας</a></p>
+                  <?php endif; ?>
+                </details>
+              <?php elseif ($settings['contact']) : ?>
+                <a class="usc-contact-link" href="<?php echo esc_url($settings['contact']); ?>" target="_top">Επικοινωνία</a>
+              <?php endif; ?>
+            </div>
           <?php endif; ?>
           <form id="chat-form">
             <label class="usc-input-label" for="message">Η ερώτησή σου</label>
